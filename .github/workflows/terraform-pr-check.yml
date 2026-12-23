@@ -54,13 +54,14 @@ jobs:
         run: tflint --recursive
 
       - name: Run Trivy config scan
-        uses: aquasecurity/trivy-action@b6643a29fecd7f34b3597bc6acb0a98b03d33ff8
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           scan-type: config
           scan-ref: ${{ env.ROOT }}
           severity: HIGH,CRITICAL
           exit-code: '1'
           skip-dirs: '**/.terraform'
+          version: v0.77.0
 
       - name: Run Terraform native tests (mocked)
         run: terraform test
