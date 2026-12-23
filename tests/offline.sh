@@ -36,9 +36,9 @@ if HOME="$space_home" bash install.sh --skill terraform-gcp-architecture --unins
 fi
 
 # Clean install + uninstall on a separate tool target
-HOME="$space_home" bash install.sh --tool opencode --skill terraform-network-security
+XDG_CONFIG_HOME="${space_home}/.config" HOME="$space_home" bash install.sh --tool opencode --skill terraform-network-security
 test -f "${space_home}/.config/opencode/skills/terraform-network-security/SKILL.md"
-HOME="$space_home" bash install.sh --tool opencode --skill terraform-network-security --uninstall
+XDG_CONFIG_HOME="${space_home}/.config" HOME="$space_home" bash install.sh --tool opencode --skill terraform-network-security --uninstall
 test ! -e "${space_home}/.config/opencode/skills/terraform-network-security"
 echo "Installer tests passed."
 

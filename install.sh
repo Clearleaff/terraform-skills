@@ -62,13 +62,21 @@ discover_skills() {
 }
 
 find_skill_path() {
-  local wanted="$1" name path
-  while IFS=$'\t' read -r name path; do
-    if [[ "$name" == "$wanted" ]]; then
-      printf '%s\n' "$path"
+  local wanted="$1" dir
+  if [[ -d "${SCRIPT_DIR}/skills" ]]; then
+    for dir in "${SCRIPT_DIR}/skills"/*; do
+      if [[ -f "${dir}/SKILL.md" && "$(basename -- "$dir")" == "$wanted" ]]; then
+        printf '%s\n' "$dir"
+        return 0
+      fi
+    done
+  fi
+  for dir in "${SCRIPT_DIR}"/terraform-*; do
+    if [[ -f "${dir}/SKILL.md" && "$(basename -- "$dir")" == "$wanted" ]]; then
+      printf '%s\n' "$dir"
       return 0
     fi
-  done < <(discover_skills)
+  done
   return 1
 }
 
