@@ -1,0 +1,17 @@
+name: New Skill or Pattern Request
+description: Propose a reusable Terraform skill or production gotcha
+title: "[Skill]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What real production problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed guardrails, verification, and rollback steps
+    validations:
+      required: true

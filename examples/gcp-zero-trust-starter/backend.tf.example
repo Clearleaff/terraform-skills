@@ -1,0 +1,6 @@
+terraform {
+  backend "gcs" {
+    # Pass via: terraform init -backend-config="bucket=<your-tfstate-bucket>"
+    prefix = "examples/gcp-zero-trust-starter"
+  }
+}

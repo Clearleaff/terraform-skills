@@ -1,0 +1,17 @@
+name: Bug Report
+description: Report a bug in a Terraform skill, starter example, CI workflow, or script
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and include the command output (sanitize any private IDs).
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Tool versions
+      placeholder: "Terraform 1.15.8, TFLint 0.55.1, Trivy 0.77.0"

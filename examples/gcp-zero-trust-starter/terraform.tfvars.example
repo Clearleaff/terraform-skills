@@ -1,0 +1,6 @@
+project_id           = "example-sandbox-123"
+region               = "us-central1"
+zone                 = "us-central1-a"
+prefix               = "zt-lab"
+github_owner_id      = "12345678"
+github_repository_id = "87654321"

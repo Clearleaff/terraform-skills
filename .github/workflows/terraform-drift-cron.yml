@@ -1,0 +1,89 @@
+name: Terraform Drift Detection
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-drift-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Refresh-Only Drift Check
+    if: github.ref == 'refs/heads/main' && vars.TF_PLAN_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: terraform-read
+    defaults:
+      run:
+        working-directory: examples/gcp-zero-trust-starter
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_github_owner_id: ${{ github.repository_owner_id }}
+      TF_VAR_github_repository_id: ${{ github.repository_id }}
+      STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      - name: Authenticate via GCP Workload Identity Federation
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_PLAN_SA }}
+
+      - name: Initialize backend and verify non-empty state
+        run: |
+          cp backend.tf.example backend.tf
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=${STATE_BUCKET:?}"
+          terraform state list | grep -q .
+
+      - name: Compare live infrastructure against state
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          flags=()
+          if [[ "$EVENT" != "push" ]]; then
+            flags+=(-refresh-only)
+          fi
+          rc=0
+          terraform plan -input=false -no-color -lock=false -detailed-exitcode "${flags[@]}" > /dev/null 2>&1 || rc=$?
+          case "$rc" in
+            0)
+              echo "### Drift Check: Clean (exit 0)" >> "$GITHUB_STEP_SUMMARY"
+              echo "No differences between Terraform state and live resources." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            2)
+              if [[ "$EVENT" == "push" ]]; then
+                echo "### Proposed Plan Changes (exit 2)" >> "$GITHUB_STEP_SUMMARY"
+                echo "Configuration changes detected. Inspect the plan privately before applying." >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "### Drift Detected (exit 2)" >> "$GITHUB_STEP_SUMMARY"
+                echo "Live infrastructure differs from Terraform state. Reproduce 'terraform plan -refresh-only' privately." >> "$GITHUB_STEP_SUMMARY"
+                echo "::error::Infrastructure drift detected. Review a private refresh-only plan."
+                exit 2
+              fi
+              ;;
+            *)
+              echo "### Drift Check Failed (exit $rc)" >> "$GITHUB_STEP_SUMMARY"
+              echo "Execution failed (identity, backend, or provider error). Do not treat as clean." >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::Plan failed with exit code $rc. Inspect runner/auth logs privately."
+              exit 1
+              ;;
+          esac
